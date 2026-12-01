@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruity beat · פרוטי ביט – משחק קצב לכל המשפחה</title>
+<meta name="description" content="פרוטי ביט – משחק קלפי קצב: כל פרי הוא מקצב. הוראות, המשחק הדיגיטלי והזמנות.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;900&family=Noto+Serif:ital,wght@0,400;0,700;1,700&display=swap" rel="stylesheet">
+<style>
+/* ======================================================================
+   כל מה שמשתנה – טקסטים וקישורים – נמצא ב‑CONFIG בתחתית הקובץ.
+   ====================================================================== */
+:root{
+  --paper:#f6f1e4; --paper2:#efe7d3; --ink:#2f2a24; --ink2:#5b5447; --frame:#3b3a30;
+  --Q:#C8102E; --E:#1F5FBF; --P:#F2B705; --A:#2E9E44; --K:#17A2B0; --S:#F58A1F; --T:#7B3FBE; --F:#E0479E; --R:#A6A6A6;
+  --leaf:#8aa23a; --leafd:#4a6a2a;
+}
+*{box-sizing:border-box}
+html{background:var(--paper2)}
+body{margin:0;font-family:Heebo,system-ui,sans-serif;color:var(--ink);background:var(--paper2);line-height:1.65;-webkit-font-smoothing:antialiased}
+::selection{background:var(--P);color:var(--ink)}
+:focus-visible{outline:3px solid var(--E);outline-offset:3px;border-radius:6px}
+a{color:var(--leafd)}
+
+.card{max-width:560px;margin:18px auto 40px;background:var(--paper);border-radius:28px;padding:46px 26px 28px;position:relative;
+  box-shadow:0 10px 30px rgba(60,40,10,.14)}
+.card::before,.card::after{content:"";position:absolute;pointer-events:none;border:3px solid var(--frame);border-radius:22px;inset:12px}
+.card::after{inset:19px;border-width:1.5px;border-radius:17px}
+.in{position:relative;z-index:1}
+
+.brand{font-family:"Noto Serif",serif;font-weight:700;font-size:44px;letter-spacing:-.5px;text-align:center;line-height:1;margin:6px 0 2px;direction:ltr}
+.brand .bk{display:inline-block;position:relative}
+.brand .bk i{position:absolute;left:50%;top:-14px;width:12px;height:12px;border-radius:50%;background:var(--Q);border:2px solid #8E1022;transform:translateX(-50%)}
+.tag{text-align:center;font-weight:500;color:var(--ink2);margin:8px 0 0;font-size:17px}
+.balls{display:flex;justify-content:center;gap:9px;margin:16px 0 22px}
+.balls i{width:14px;height:14px;border-radius:50%;display:block;border:2px solid rgba(0,0,0,.28)}
+
+.btns{display:grid;gap:12px}
+.btn{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);background:#fff;border:2px solid var(--frame);border-radius:18px;padding:16px 18px;
+  transition:transform .12s ease-out,box-shadow .12s ease-out}
+.btn:hover{box-shadow:0 6px 16px rgba(60,40,10,.14);transform:translateY(-1px)}
+.btn:active{transform:translateY(1px);box-shadow:none}
+.btn .t{font-weight:700;font-size:22px;line-height:1.2}
+.btn .s{font-size:15px;color:var(--ink2);margin-top:2px}
+.btn svg{flex:none;width:34px;height:34px}
+.btn.main{background:var(--leaf);border-color:var(--leafd);color:#fff}
+.btn.main .s{color:#f1f6dc}
+.btn.main svg{stroke:#fff}
+.note{font-size:14px;color:var(--ink2);text-align:center;margin:10px 0 0}
+
+h2{font-size:17px;font-weight:700;color:var(--ink2);margin:30px 0 8px;text-align:center}
+.small{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 18px;font-size:15px}
+.foot{margin-top:30px;text-align:center;font-size:13px;color:#8a8a7a;line-height:1.7}
+.foot b{font-family:"Noto Serif",serif;font-weight:700;color:var(--ink2)}
+@media (prefers-reduced-motion:reduce){.btn{transition:none}}
+@media (max-width:400px){.brand{font-size:38px}.card{margin:10px 8px 30px;padding:30px 18px 24px}}
+</style>
+</head>
+<body>
+<main class="card"><div class="in">
+  <div class="brand"><span class="bk">Fruity<i></i></span> beat</div>
+  <p class="tag" id="tagline"></p>
+  <div class="balls">
+    <i style="background:var(--Q)"></i><i style="background:var(--E)"></i><i style="background:var(--P)"></i><i style="background:var(--A)"></i>
+    <i style="background:var(--K)"></i><i style="background:var(--S)"></i><i style="background:var(--T)"></i><i style="background:var(--F)"></i><i style="background:var(--R)"></i>
+  </div>
+
+  <div class="btns" id="btns"></div>
+  <p class="note" id="note"></p>
+
+  <h2 id="moreTitle"></h2>
+  <div class="small" id="more"></div>
+
+  <div class="foot"><b>Bareket Studio</b><br><span id="credit"></span></div>
+</div></main>
+
+<script>
+/* =================== CONFIG – ערוך כאן בלבד =================== */
+const CONFIG = {
+  tagline: "משחק קצב לכל המשפחה · כל פרי הוא מקצב",
+  buttons: [
+    { main:true, icon:"play",  title:"לשחק",
+      sub:"המשחק הדיגיטלי של הערכה",
+      // כשהגרסה החדשה תעלה – להחליף את הכתובת ל: https://boazbareket1.github.io/fruity-beat/play/
+      href:"https://boazbareket1.github.io/Fruty-Beat-It/" },
+    { icon:"book",  title:"הוראות המשחק", sub:"איך קוראים קלף, איך משחקים, רמות",
+      href:"rules.html" },
+    { icon:"drum",  title:"המשחק הקלאסי", sub:"Beat It – בונים תיבה מפירות, חופשי",
+      href:"https://boazbareket1.github.io/Fruty-Beat-It/" },
+    { icon:"gift",  title:"הזמנות וסדנאות", sub:"ערכה נוספת · משלוח מתנה · סדנת קצב · הדרכת הורים ומורים",
+      href:"https://wa.me/972502003458?text=" + encodeURIComponent("היי בועז, הגעתי מהקלפים של פרוטי ביט ואשמח ל…") },
+  ],
+  note: "הגרסה הדיגיטלית של הערכה החדשה בדרך – בינתיים כפתור \"לשחק\" פותח את המשחק הקלאסי.",
+  moreTitle: "עוד מבית Bareket Studio",
+  more: [
+    { title:"Beat It Notes – משחק קלפי התווים", href:"https://boazbareket1.github.io/beat-it-notes/" },
+    { title:"boaz-bareket.com", href:"https://boaz-bareket.com" },
+  ],
+  credit: "© Bareket Studio 2026 · כל הזכויות שמורות",
+};
+/* ================================================================ */
+
+const ICONS = {
+  play:'<svg viewBox="0 0 24 24" fill="none" stroke="#2f2a24" stroke-width="1.8" stroke-linejoin="round"><path d="M7 4.5v15l12-7.5z"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="#2f2a24" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M4 5.5A2 2 0 0 1 6 4h5v15H6a2 2 0 0 0-2 1.5zM20 5.5A2 2 0 0 0 18 4h-5v15h5a2 2 0 0 1 2 1.5z"/></svg>',
+  drum:'<svg viewBox="0 0 24 24" fill="none" stroke="#2f2a24" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="8" rx="8" ry="3.2"/><path d="M4 8v8c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2V8"/><path d="M12 11.2V19"/><path d="M15 2l-4.5 4.2M9 2l4.5 4.2"/></svg>',
+  gift:'<svg viewBox="0 0 24 24" fill="none" stroke="#2f2a24" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3.5" y="9" width="17" height="11" rx="1.5"/><path d="M3.5 13h17M12 9v11M12 9c-2.5 0-4.5-1.3-4.5-3S9 3.8 10.5 4.5 12 9 12 9zm0 0c2.5 0 4.5-1.3 4.5-3S15 3.8 13.5 4.5 12 9 12 9z"/></svg>',
+};
+document.getElementById('tagline').textContent = CONFIG.tagline;
+document.getElementById('note').textContent = CONFIG.note || '';
+document.getElementById('moreTitle').textContent = CONFIG.moreTitle;
+document.getElementById('credit').textContent = CONFIG.credit;
+document.getElementById('btns').innerHTML = CONFIG.buttons.map(b =>
+  `<a class="btn${b.main?' main':''}" href="${b.href}">${ICONS[b.icon]||''}<span><span class="t">${b.title}</span><br><span class="s">${b.sub||''}</span></span></a>`).join('');
+document.getElementById('more').innerHTML = CONFIG.more.map(m => `<a href="${m.href}">${m.title}</a>`).join('');
+</script>
+</body>
+</html>
