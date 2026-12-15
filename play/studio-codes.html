@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Fruity beat · מחולל קודים</title>
+<style>
+@font-face{font-family:Heebo;font-weight:400;src:url(assets/fonts/heebo-hebrew-400-normal.woff2) format("woff2"),url(assets/fonts/heebo-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Heebo;font-weight:900;src:url(assets/fonts/heebo-hebrew-900-normal.woff2) format("woff2"),url(assets/fonts/heebo-latin-900-normal.woff2) format("woff2")}
+*{box-sizing:border-box}
+body{margin:0;background:#efe7d3;color:#2f2a24;font-family:Heebo,system-ui,sans-serif}
+.w{max-width:560px;margin:0 auto;padding:16px 12px 40px}
+h1{font-size:22px;margin:4px 0 2px}
+.sub{color:#5b5447;font-size:14px;margin:0 0 14px}
+.box{background:#f6f1e4;border:2px solid #3b3a30;border-radius:18px;padding:14px;margin-bottom:12px}
+label{display:block;font-weight:900;margin:8px 0 4px;font-size:14px}
+select,input{width:100%;font:inherit;padding:10px;border:2px solid #3b3a30;border-radius:12px;background:#fff}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button{font:inherit;font-weight:900;border:2px solid #3b3a30;border-radius:12px;padding:10px 12px;background:#fff;cursor:pointer}
+.go{background:#F2B705;border-color:#7A5A00;width:100%;margin-top:12px;font-size:17px}
+.code{display:flex;align-items:center;gap:6px;background:#fff;border:2px solid #3b3a30;border-radius:12px;padding:8px;margin:6px 0;flex-wrap:wrap}
+.code b{font-size:20px;letter-spacing:2px;direction:ltr;flex:1;min-width:130px}
+.code small{color:#5b5447;width:100%}
+.code a,.code button{font-size:13px;padding:6px 9px;text-decoration:none;color:#2f2a24;border:2px solid #3b3a30;border-radius:10px;background:#fff;font-weight:900}
+.code a.wa{background:#25D366;border-color:#128C4A;color:#fff}
+.ok{color:#1E6B2E;font-weight:900}.bad{color:#8E1022;font-weight:900}
+.note{font-size:13px;color:#5b5447;line-height:1.6}
+</style>
+</head>
+<body><div class="w">
+<h1>מחולל קודים · Fruity beat</h1>
+<p class="sub">דף פנימי של Bareket Studio – לא מקושר מהאתר. כל קוד פותח את הערכה המלאה במכשיר אחד או יותר.</p>
+
+<div class="box">
+  <label for="type">למי?</label>
+  <select id="type"><option value="B">קונה ערכה</option><option value="T">מורה / סדנה</option><option value="G">מתנה</option></select>
+  <div class="row">
+    <div><label for="qty">כמה קודים</label><input id="qty" type="number" min="1" max="50" value="1"></div>
+    <div><label for="who">שם / הערה</label><input id="who" placeholder="למשל: רונית, גן חצב"></div>
+  </div>
+  <button class="go" id="gen">הפקת קודים</button>
+</div>
+
+<div id="out"></div>
+
+<div class="box">
+  <label for="chk">בדיקת קוד</label>
+  <div class="row"><input id="chk" placeholder="XXXX-XXXX" style="direction:ltr;text-align:center;letter-spacing:2px"><button id="chkB" style="flex:0 0 auto">בדיקה</button></div>
+  <p id="chkR"></p>
+</div>
+
+<div class="box">
+  <div style="display:flex;align-items:center;gap:8px"><b style="flex:1">היסטוריה (נשמרת רק בדפדפן הזה)</b><button id="csv">CSV</button></div>
+  <div id="hist"></div>
+</div>
+<p class="note">הקוד נבדק בדפדפן (אתר סטטי) – מספיק למשחק משפחתי, אבל אי אפשר לבטל קוד שנשלח. קישור עם קוד פותח את הערכה בלחיצה אחת. © Bareket Studio</p>
+</div>
+<script src="codes.js"></script>
+<script>
+const PLAY='https://boazbareket1.github.io/fruity-beat/play/';
+const $=id=>document.getElementById(id);
+const hist=()=>{ try{return JSON.parse(localStorage.getItem('fruitybeat.admin.codes')||'[]');}catch(e){return [];} };
+const save=a=>{ try{localStorage.setItem('fruitybeat.admin.codes',JSON.stringify(a));}catch(e){} };
+function msg(code,type){
+  const link=PLAY+'?code='+code;
+  const open={B:'תודה שקניתם את פרוטי ביט! 🍓',T:'שמח שפרוטי ביט מגיע לכיתה/לסדנה שלך! 🥁',G:'מתנה בשבילך – פרוטי ביט! 🎁'}[type];
+  return `${open}\nהקוד לגרסה הדיגיטלית המלאה: ${code}\nאו פשוט לפתוח את הקישור:\n${link}\n\nבועז · Bareket Studio`;
+}
+function row(r){
+  const d=document.createElement('div'); d.className='code';
+  const link=PLAY+'?code='+r.code;
+  d.innerHTML=`<b></b><button>העתק קוד</button><button>העתק הודעה</button><a class="wa" target="_blank" rel="noopener">וואטסאפ</a><small></small>`;
+  d.querySelector('b').textContent=r.code;
+  d.querySelector('small').textContent=`${window.FBCodes.TYPES[r.type]}${r.who?' · '+r.who:''} · ${new Date(r.at).toLocaleDateString('he-IL')}`;
+  const [b1,b2]=d.querySelectorAll('button');
+  b1.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(r.code);b1.textContent='הועתק ✓';};
+  b2.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(msg(r.code,r.type));b2.textContent='הועתק ✓';};
+  d.querySelector('a').href='https://wa.me/?text='+encodeURIComponent(msg(r.code,r.type));
+  return d;
+}
+function drawHist(){ const h=$('hist'); h.innerHTML=''; hist().slice().reverse().slice(0,60).forEach(r=>h.append(row(r))); }
+$('gen').onclick=()=>{
+  const n=Math.max(1,Math.min(50,+$('qty').value||1)), type=$('type').value, who=$('who').value.trim();
+  const now=new Date().toISOString(); const made=[];
+  for(let i=0;i<n;i++) made.push({code:window.FBCodes.make(type),type,who,at:now});
+  save(hist().concat(made));
+  const o=$('out'); o.innerHTML=''; const b=document.createElement('div'); b.className='box'; b.innerHTML='<b>קודים חדשים</b>'; made.forEach(r=>b.append(row(r))); o.append(b);
+  drawHist();
+};
+$('chkB').onclick=()=>{ const r=window.FBCodes.check($('chk').value);
+  $('chkR').innerHTML=r?`<span class="ok">✓ קוד תקין (${r.typeLabel})</span>`:'<span class="bad">✗ קוד לא תקין</span>'; };
+$('csv').onclick=()=>{
+  const rows=[['code','type','note','date']].concat(hist().map(r=>[r.code,window.FBCodes.TYPES[r.type],r.who,r.at]));
+  const blob=new Blob(['﻿'+rows.map(r=>r.map(x=>'"'+String(x||'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='fruitybeat-codes.csv'; a.click();
+};
+drawHist();
+</script>
+</body></html>
