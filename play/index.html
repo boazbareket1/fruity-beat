@@ -287,17 +287,22 @@ function ac(){
 }
 function env(g,t,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+.004); g.gain.exponentialRampToValueAtTime(0.0001,t+dec); }
 function hitDum(t,acc){
+  // דום: גוף נמוך + צליל אמצעי שנשמע גם ברמקול של טלפון
+  const v=acc?1:.8;
   const o=AC.createOscillator(), g=AC.createGain(); o.type='sine';
-  o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(58,t+.16);
-  env(g,t,acc?.95:.6,.42); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+.45);
-  const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g2=AC.createGain(); n.buffer=NOISE; f.type='lowpass'; f.frequency.value=900;
-  env(g2,t,acc?.25:.15,.05); n.connect(f).connect(g2).connect(AC.destination); n.start(t); n.stop(t+.06);
+  o.frequency.setValueAtTime(190,t); o.frequency.exponentialRampToValueAtTime(85,t+.14);
+  env(g,t,.85*v,.38); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+.4);
+  const o2=AC.createOscillator(), g3=AC.createGain(); o2.type='triangle';
+  o2.frequency.setValueAtTime(420,t); o2.frequency.exponentialRampToValueAtTime(240,t+.08);
+  env(g3,t,.32*v,.12); o2.connect(g3).connect(AC.destination); o2.start(t); o2.stop(t+.14);
+  const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g2=AC.createGain(); n.buffer=NOISE; f.type='bandpass'; f.frequency.value=1200; f.Q.value=.8;
+  env(g2,t,.28*v,.035); n.connect(f).connect(g2).connect(AC.destination); n.start(t); n.stop(t+.05);
 }
 function hitTak(t,acc){
   const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(); n.buffer=NOISE; f.type='bandpass'; f.frequency.value=3200; f.Q.value=.9;
-  env(g,t,acc?.9:.55,.09); n.connect(f).connect(g).connect(AC.destination); n.start(t); n.stop(t+.12);
+  env(g,t,acc?.9:.72,.09); n.connect(f).connect(g).connect(AC.destination); n.start(t); n.stop(t+.12);
   const o=AC.createOscillator(), g2=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(900,t); o.frequency.exponentialRampToValueAtTime(620,t+.05);
-  env(g2,t,acc?.35:.22,.07); o.connect(g2).connect(AC.destination); o.start(t); o.stop(t+.09);
+  env(g2,t,acc?.35:.28,.07); o.connect(g2).connect(AC.destination); o.start(t); o.stop(t+.09);
 }
 function tick(t,accent,vol=1){
   const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=accent?1750:1150;
@@ -330,7 +335,7 @@ function playBar(items,{loop=S.loop,countIn=true,onFrame=()=>{},onEnd=()=>{}}={}
     const pos=(AC.currentTime-start)/beat;
     if(!loop && pos>=n+.6){ api.stop(); onEnd(); return; }
     let info={count:null,beat:-1,note:null};
-    if(pos<0){ info.count=countIn? Math.ceil(-pos) : null; }
+    if(pos<0){ info.count=countIn? 5-Math.ceil(-pos) : null; }
     else { const p=pos%n; info.beat=Math.floor(p);
       // ההברה שנשמעת עכשיו (כולל קדמות)
       let best=null;
