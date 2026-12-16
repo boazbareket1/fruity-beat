@@ -63,6 +63,8 @@ h2{font-size:17px;margin:2px 4px 8px;font-weight:900}
 .slot.ok .mark{border-color:#2E9E44;color:#1E6B2E}.slot.bad .mark{border-color:#C8102E;color:#8E1022}
 .flip{position:absolute;bottom:-9px;right:-7px;z-index:4;width:28px;height:28px;border-radius:50%;border:2px solid var(--frame);background:#fff;font-size:14px;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
 
+.stick{position:sticky;top:0;z-index:20;background:var(--paper);margin:0 -6px;padding:6px 6px 2px;border-radius:0 0 16px 16px}
+.stick.stuck{box-shadow:0 10px 18px -10px rgba(60,40,10,.35)}
 /* controls */
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .play{width:56px;height:56px;border-radius:50%;border:2.5px solid var(--frame);background:#C8102E;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(140,16,34,.3)}
@@ -361,6 +363,20 @@ const PLAYICON='<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="#fff"
 /* ---------- drag & tap ---------- */
 let DRAG=null;
 document.addEventListener('touchmove',e=>{ if(DRAG&&DRAG.on) e.preventDefault(); },{passive:false});
+function autoScroll(st){
+  if(st.scrolling) return; st.scrolling=true;
+  const step=()=>{ if(!st.on || DRAG!==st){ st.scrolling=false; return; }
+    const m=90, H=innerHeight; let v=0;
+    if(st.y<m) v=-Math.ceil((m-st.y)/6); else if(st.y>H-m) v=Math.ceil((st.y-(H-m))/6);
+    if(v) window.scrollBy(0,v);
+    requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function stickyWrap(...kids){
+  const w=h('div',{class:'stick'},...kids);
+  try{ const io=new IntersectionObserver(([e])=>w.classList.toggle('stuck',e.intersectionRatio<1),{threshold:[1],rootMargin:'-1px 0px 0px 0px'}); setTimeout(()=>io.observe(w),0); }catch(e){}
+  return w;
+}
 function draggable(node,{onTap,payload,onDropOut}){
   node.addEventListener('contextmenu',e=>e.preventDefault());
   node.addEventListener('pointerdown',e=>{
@@ -369,7 +385,7 @@ function draggable(node,{onTap,payload,onDropOut}){
     DRAG=st;
     const begin=()=>{ if(DRAG!==st) return; st.on=true; try{node.setPointerCapture(st.id);}catch(_){}
       st.ghost=node.cloneNode(true); st.ghost.classList.add('ghost'); st.ghost.classList.remove('locked'); document.body.appendChild(st.ghost); move(st.x,st.y); if(navigator.vibrate) navigator.vibrate(12); };
-    const move=(x,y)=>{ st.x=x;st.y=y; if(!st.on) return; st.ghost.style.left=x+'px'; st.ghost.style.top=y+'px';
+    const move=(x,y)=>{ st.x=x;st.y=y; if(!st.on) return; autoScroll(st); st.ghost.style.left=x+'px'; st.ghost.style.top=y+'px';
       document.querySelectorAll('.hole.hot').forEach(n=>n.classList.remove('hot'));
       st.ghost.style.display='none'; const t=document.elementFromPoint(x,y); st.ghost.style.display='';
       const hole=t&&t.closest('.hole'); if(hole) hole.classList.add('hot'); };
@@ -491,7 +507,7 @@ function renderFree(p){
   p.append(
     h('h2',{},S.full?'בונים תיבה':'טעימה חינם · בונים תיבה'),
     h('p',{class:'hint'},'הקישו על פרי כדי להניח אותו בתיבה (משמאל לימין, כמו תווים). לחיצה ארוכה – גרירה. הקשה על קלף בתיבה מחזירה אותו. ▶ משמיע עם ספירה.'),
-    barEl,
+    stickyWrap(barEl),
     transport(()=>F.slots,{onFrame:i=>barEl.onFrame(i)},{extra:[addBar,clear].filter(Boolean)}),
     h('div',{class:'shelfhead'},h('h2',{style:'margin:0'},'מדף הפירות'),h('span',{class:'sp'}), S.full?null:h('button',{class:'pill gold',onclick:()=>openUnlock()},'עוד 17 פירות 🔒')),
     shelfView(c=>{ const i=firstEmpty(F.slots); if(i<0){ toast('התיבה מלאה – הקישו על קלף כדי לפנות מקום'); return;} F.slots[i]={c,down:false}; redraw(); })
@@ -581,7 +597,7 @@ function renderFriends(p){
     barEl=barView(R.target,{onChange,flippable:true,label:'התיבה של המקיש'});
     p.append(h('h2',{},'🥁 תור המקיש – בוחרים בסוד'),
       h('p',{class:'hint'},'המקיש בונה תיבה של 4 קלפים (בלי שהבונים רואים!), אפשר לשמוע ולתרגל. אחר כך מסתירים ומעבירים את הטלפון. אפשר גם להקיש בעצמכם על התוף – והבונים מנסים לבנות מהקלפים המודפסים.'),
-      barEl, transport(()=>R.target,{onFrame:i=>barEl.onFrame(i)}),
+      stickyWrap(barEl), transport(()=>R.target,{onFrame:i=>barEl.onFrame(i)}),
       h('div',{class:'row'},h('button',{class:'btn main',disabled:R.target.some(x=>!x)?'':null,onclick:()=>{ stopPlay(); R.phase='pass'; re(); }},'הסתר והעבר לבונים ←')),
       shelfView(c=>{ const i=firstEmpty(R.target); if(i<0){toast('התיבה מלאה');return;} R.target[i]={c,down:false}; re(); },{all:true}));
   } else if(R.phase==='pass'){
@@ -595,7 +611,7 @@ function renderFriends(p){
     p.append(h('div',{class:'stats'},h('span',{class:'stat'},'תור הבונים'),h('span',{class:'sp'}),levelSwitch(re)),
       h('div',{class:'drummer'},h('div',{class:'who'},h('b',{},'מה המקיש הקיש?'),h('br'),'הקשיבו ובנו את אותה תיבה.',dots),
         h('button',{class:'btn main',onclick:()=>playBar(R.target,{loop:false,onFrame:i=>dots.querySelectorAll('i').forEach((n,k)=>n.classList.toggle('on',k===i.beat))})},'🥁 השמע')),
-      h('p',{class:'hint'},LEVEL_TIP[S.level]), barEl, transport(()=>R.revealed?R.target:R.slots,{onFrame:i=>barEl.onFrame(i)}));
+      h('p',{class:'hint'},LEVEL_TIP[S.level]), stickyWrap(barEl), transport(()=>R.revealed?R.target:R.slots,{onFrame:i=>barEl.onFrame(i)}));
     if(R.msg) p.append(h('div',{class:'msg '+R.msg[0]},R.msg[1]));
     const row=h('div',{class:'row'});
     if(!R.revealed) row.append(
