@@ -34,8 +34,8 @@ header{display:flex;align-items:center;gap:10px;padding:6px 2px 8px}
 .pill.ok{background:#e8efd6;border-color:var(--leafd);color:var(--leafd)}
 
 /* tabs */
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--paper);border:2px solid var(--frame);border-radius:16px;padding:5px;margin-bottom:10px}
-.tabs button{border:0;background:transparent;border-radius:11px;padding:8px 4px;font-weight:700;font-size:14px;line-height:1.2}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--paper);border:2px solid var(--frame);border-radius:16px;padding:5px;margin-bottom:10px}
+.tabs button{border:0;background:transparent;border-radius:11px;padding:7px 2px;font-weight:700;font-size:13px;line-height:1.2}
 .tabs button[aria-selected=true]{background:var(--frame);color:var(--paper)}
 .tabs button .lk{font-size:11px;opacity:.8;display:block;font-weight:400}
 
@@ -78,6 +78,34 @@ h2{font-size:17px;margin:2px 4px 8px;font-weight:900}
 .chip.wrap{border-style:dashed;opacity:.75}
 .chip.on{transform:scale(1.25);z-index:3;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gd)}
 .lanes{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);font-weight:700;margin:3px 2px 0;direction:rtl}
+.sh-title{width:100%;font:900 20px Heebo,sans-serif;border:0;border-bottom:2px dashed #bdb39b;background:transparent;padding:4px 2px;margin-bottom:8px;color:var(--ink)}
+.sh-rows{direction:ltr;display:grid;gap:10px}
+.sh-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
+.sh-bar{background:#fff;border:2px solid var(--frame);border-radius:12px;padding:5px 5px 4px;cursor:pointer;position:relative}
+.sh-bar.sel{box-shadow:0 0 0 3px #1F5FBF}
+.sh-bar.play{box-shadow:0 0 0 3px #C8102E}
+.sh-bar .no{position:absolute;top:-9px;left:6px;background:var(--frame);color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:0 6px;line-height:17px}
+.sh-cells{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+.sh-cell{aspect-ratio:1/1.15;border-radius:7px;background:#faf6ea;border:1px dashed #cfc6b0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;direction:rtl}
+.sh-cell img{width:72%;height:58%;object-fit:contain}
+.sh-cell b{font-size:9.5px;line-height:1.1;color:var(--gd);white-space:nowrap}
+.sh-cell.rest{font-family:NotoMusic;font-size:22px}
+.sh-cell.full{border:1.5px solid var(--g);background:#fff}
+.sh-bar .grid{gap:3px;margin-top:4px}.sh-bar .beat{height:30px;border-radius:5px}
+.sh-bar .chip{height:12px;font-size:0;border-radius:3px;border-width:1px;min-width:0;overflow:hidden}
+.sh-reps{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;direction:rtl}
+.sh-reps button{width:26px;height:26px;border-radius:50%;border:2px solid var(--frame);background:#fff;font-weight:900;padding:0;line-height:1}
+.sh-reps span{font-weight:900;font-size:16px;min-width:34px;text-align:center}
+.sh-reps .cnt{font-size:12px;color:#C8102E;min-width:0}
+.sh-rowx{position:absolute;right:-6px;top:50%;transform:translate(100%,-50%)}
+.sh-edit{margin-top:14px;border-top:2px dashed #bdb39b;padding-top:10px}
+.mylist a{display:flex;gap:8px;align-items:center;background:#fff;border:2px solid var(--frame);border-radius:12px;padding:8px 10px;margin:6px 0;text-decoration:none;color:var(--ink);font-weight:700}
+.mylist a small{margin-inline-start:auto;color:var(--ink2);font-weight:400}
+@media print{
+  body{background:#fff} header,nav,footer,.noprint,.sh-edit,.sh-reps button{display:none!important}
+  .panel{box-shadow:none}.panel::before{display:none}
+  .sh-bar{break-inside:avoid}.sh-title{border:0}
+}
 /* controls */
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .play{width:56px;height:56px;border-radius:50%;border:2.5px solid var(--frame);background:#C8102E;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(140,16,34,.3)}
@@ -506,7 +534,7 @@ function render(){
   stopPlay();
   renderHeader(); renderTabs();
   const p=$('#panel'); p.innerHTML='';
-  ({free:renderFree,drum:renderDrum,friends:renderFriends})[S.mode](p);
+  ({free:renderFree,drum:renderDrum,friends:renderFriends,sheet:renderSheet})[S.mode](p);
 }
 function renderHeader(){
   const b=$('#unlockBtn');
@@ -515,9 +543,9 @@ function renderHeader(){
 }
 function renderTabs(){
   const t=$('#tabs'); t.innerHTML='';
-  [['free','בונים תיבה',''],['drum','המקיש מול הבונים','נגד המחשב'],['friends','משחק עם חברים','טלפון אחד']].forEach(([m,l,sub])=>{
-    const locked=m!=='free'&&!S.full;
-    t.append(h('button',{role:'tab','aria-selected':String(S.mode===m),onclick:()=>{ if(locked){ openUnlock('המשחק מול המקיש פתוח בערכה המלאה.'); return; } S.mode=m; render(); }},
+  [['free','בונים תיבה',''],['drum','המקיש מול הבונים','נגד המחשב'],['friends','משחק עם חברים','טלפון אחד'],['sheet','דף תיפוף','יצירה שלמה']].forEach(([m,l,sub])=>{
+    const locked=m!=='free'&&!S.full&&!(m==='sheet'&&S.sheet&&S.sheet.shared);
+    t.append(h('button',{role:'tab','aria-selected':String(S.mode===m),onclick:()=>{ if(locked){ openUnlock(m==='sheet'?'דף התיפוף פתוח בערכה המלאה.':'המשחק מול המקיש פתוח בערכה המלאה.'); return; } S.mode=m; render(); }},
       l, h('span',{class:'lk'},locked?'🔒 ערכה מלאה':sub)));
   });
 }
@@ -651,6 +679,126 @@ function renderFriends(p){
       shelfView(c=>{ const i=firstEmpty(R.slots); if(i<0){toast('התיבה מלאה');return;} R.slots[i]={c,down:false}; R.marks=null; R.msg=null; re(); },{all:true}));
   }
 }
+
+
+/* ======================= 4. דף תיפוף ======================= */
+function emptyBar(){ return {slots:[null,null,null,null],reps:1}; }
+function newSheet(){ return {id:'s'+Date.now().toString(36),title:'',rows:[[emptyBar(),emptyBar()],[emptyBar(),emptyBar()]],sel:0}; }
+function sheetBars(sh){ return sh.rows.flat(); }
+function packSheet(sh){ return {t:sh.title,r:sh.rows.map(r=>r.map(b=>[...b.slots.map(x=>x?x.c.id:''),b.reps]))}; }
+function unpackSheet(o){ const sh=newSheet(); sh.title=o.t||''; sh.rows=(o.r||[]).map(r=>r.map(b=>({slots:b.slice(0,4).map(id=>id&&CARD[id]?{c:CARD[id],down:false}:null),reps:Math.max(1,Math.min(8,+b[4]||1))}))); if(!sh.rows.length) sh.rows=[[emptyBar(),emptyBar()]]; return sh; }
+function b64e(o){ return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); }
+function b64d(s){ s=s.replace(/-/g,'+').replace(/_/g,'/'); return JSON.parse(decodeURIComponent(escape(atob(s)))); }
+function sheetLink(sh){ return location.origin+location.pathname+'#sheet='+b64e(packSheet(sh)); }
+function mySheets(){ return store.get('sheets',[]); }
+function saveSheet(sh){ const all=mySheets().filter(x=>x.id!==sh.id); all.unshift({id:sh.id,title:sh.title||'דף ללא שם',at:Date.now(),data:packSheet(sh)}); store.set('sheets',all.slice(0,40)); }
+
+function sheetBarView(bar,idx,{sel,onSel,onReps,locked,next}){
+  const el=h('div',{class:'sh-bar'+(sel?' sel':''),role:'button','aria-label':`תיבה ${idx+1}, ${bar.reps} פעמים`,onclick:()=>onSel(idx)},h('span',{class:'no'},String(idx+1)));
+  const cells=h('div',{class:'sh-cells'});
+  bar.slots.forEach(it=>{ if(!it){ cells.append(h('div',{class:'sh-cell'})); return; }
+    const g=DECK.groups[it.c.group];
+    const c=h('div',{class:'sh-cell full'+(it.c.group==='R'?' rest':''),style:`--g:${g.color};--gd:${g.dark}`});
+    if(it.c.group==='R') c.append('\u{1D13D}'); else c.append(h('img',{src:`assets/fruits/${it.c.id}.webp`,alt:''}),h('b',{},it.c.syl.join('·')));
+    cells.append(c); });
+  el.append(cells);
+  // רשת שש-עשריות מוקטנת – קדמות של התיבה הבאה נופלות בסוף התיבה הזו
+  const grid=h('div',{class:'grid','aria-hidden':'true'}); const bts=[0,1,2,3].map(()=>{ const b=h('div',{class:'beat'}); grid.append(b); return b; });
+  const put=(it,i,shift)=>{ if(isSilent(it)) return; const g=DECK.groups[it.c.group];
+    ONSETS[it.c.group].forEach((o,j)=>{ const a=i+o+shift; if(a<0||a>=4) return; const b=Math.floor(a+1e-9), f=a-b;
+      bts[b].append(h('div',{class:`chip ${it.c.sound}${o===0?' st':''}`,style:`--g:${g.color};--gd:${g.dark};left:calc(${f*100}% + 1px);width:calc(${it.c.group==='T'?33.3:25}% - 2px)`})); }); };
+  bar.slots.forEach((it,i)=>put(it,i,0));
+  (next||[]).forEach(n=>{ if(n&&n[0]) put(n[0],0,4); });
+  el.append(grid);
+  const cnt=h('span',{class:'cnt'});
+  const reps=h('div',{class:'sh-reps',onclick:e=>e.stopPropagation()},
+    locked?null:h('button',{'aria-label':'פחות',onclick:()=>onReps(idx,-1)},'−'),
+    h('span',{},'×'+bar.reps),
+    locked?null:h('button',{'aria-label':'יותר',onclick:()=>onReps(idx,1)},'+'), cnt);
+  el.append(reps); el.cnt=cnt;
+  return el;
+}
+
+function renderSheet(p){
+  if(!S.sheet) S.sheet=newSheet();
+  const SH=S.sheet, locked=!S.full;
+  const re=()=>{ const y=scrollY; renderSheet(clearP(p)); scrollTo(0,y); };
+  const bars=sheetBars(SH); if(SH.sel>=bars.length) SH.sel=0;
+  const title=h('input',{class:'sh-title',placeholder:'שם היצירה',value:SH.title,'aria-label':'שם היצירה'});
+  if(locked) title.readOnly=true;
+  title.oninput=()=>{ SH.title=title.value; };
+  const views=[];
+  const rowsEl=h('div',{class:'sh-rows'});
+  let k=0;
+  SH.rows.forEach((row,ri)=>{
+    const r=h('div',{class:'sh-row'});
+    row.forEach(bar=>{ const idx=k++; const nb=bars[idx+1]; const v=sheetBarView(bar,idx,{sel:!locked&&idx===SH.sel,locked,next:[bar.reps>1?bar.slots:null, nb?nb.slots:null],
+      onSel:i=>{ if(locked) return; SH.sel=i; re(); },
+      onReps:(i,d)=>{ const b=sheetBars(SH)[i]; b.reps=Math.max(1,Math.min(8,b.reps+d)); re(); }});
+      views.push(v); r.append(v); });
+    rowsEl.append(r);
+  });
+  // השמעת היצירה כולה
+  const seq=[]; // לכל פעמה: [barIdx, rep]
+  const items=[];
+  bars.forEach((b,bi)=>{ if(b.slots.every(x=>!x)) return; for(let r=0;r<b.reps;r++){ items.push(...b.slots); for(let q=0;q<4;q++) seq.push([bi,r]); } });
+  const playB=h('button',{class:'play','aria-label':'השמעת היצירה'}); playB.innerHTML=PLAYICON;
+  const idle=()=>{ playB.classList.remove('stop'); playB.innerHTML=PLAYICON; views.forEach(v=>{v.classList.remove('play'); v.cnt.textContent='';}); };
+  playB.onclick=()=>{
+    if(PLAY&&playB.classList.contains('stop')){ stopPlay(); idle(); return; }
+    if(!items.length){ toast('בנו קודם תיבות בדף'); return; }
+    playBar(items,{onFrame:info=>{ views.forEach(v=>v.classList.remove('play'));
+        if(info.beat>=0&&seq[info.beat]){ const [bi,r]=seq[info.beat]; const v=views[bi]; v.classList.add('play'); const tot=bars[bi].reps; v.cnt.textContent=tot>1?`${r+1}/${tot}`:''; } },
+      onEnd:idle});
+    playB.classList.add('stop'); playB.innerHTML=STOPICON;
+  };
+  const totalBars=bars.reduce((a,b)=>a+(b.slots.some(Boolean)?b.reps:0),0);
+  p.append(h('h2',{class:'noprint'},'דף תיפוף · יצירה שלמה'),
+    h('p',{class:'hint noprint'}, locked? 'דף ששותף איתכם – אפשר לנגן. כדי לבנות דפים משלכם צריך את הערכה המלאה.' : 'בוחרים תיבה (מסומנת בכחול), ממלאים אותה למטה, וקובעים כמה פעמים מתופפים אותה (− / +). ▶ מנגן את כל היצירה ברצף.'),
+    title, rowsEl);
+  if(!locked) p.append(h('div',{class:'row noprint'},
+    h('button',{class:'tog',onclick:()=>{ SH.rows.push([emptyBar(),emptyBar()]); re(); }},'+ שורה'),
+    SH.rows.length>1? h('button',{class:'tog',onclick:()=>{ SH.rows.pop(); re(); }},'− שורה אחרונה'):null));
+  p.append(h('div',{class:'ctl noprint'},playB,
+    h('button',{class:'tog','aria-pressed':String(S.loop),onclick:e=>{S.loop=!S.loop;e.currentTarget.setAttribute('aria-pressed',S.loop);}},'🔁 לולאה'),
+    h('button',{class:'tog','aria-pressed':String(S.metro),onclick:e=>{S.metro=!S.metro;store.set('metro',S.metro);e.currentTarget.setAttribute('aria-pressed',S.metro);}},'מטרונום'),
+    (()=>{ const v=h('b',{},String(S.bpm)); const r=h('input',{type:'range',min:'50',max:'130',step:'2',value:String(S.bpm),'aria-label':'מהירות'}); r.oninput=()=>{S.bpm=+r.value;v.textContent=S.bpm;store.set('bpm',S.bpm);}; return h('label',{class:'tempo'},'🐢',r,v); })(),
+    h('span',{class:'stat'},`${totalBars} תיבות`)));
+  // שמירה, שיתוף, הדפסה
+  const link=()=>sheetLink(SH);
+  const msg=()=>`🥁 ${SH.title||'יצירת תיפוף'} – דף תיפוף בפרוטי ביט\nלנגן ולהקשיב:\n${link()}`;
+  p.append(h('div',{class:'row noprint'},
+    locked?null:h('button',{class:'btn main',onclick:()=>{ if(!SH.title.trim()){ toast('תנו שם ליצירה'); title.focus(); return; } saveSheet(SH); toast('נשמר בדפים שלי'); }},'💾 שמירה'),
+    h('a',{class:'btn',style:'text-decoration:none;color:inherit',href:'https://wa.me/?text='+encodeURIComponent(msg()),target:'_blank',rel:'noopener'},'שיתוף בוואטסאפ'),
+    h('button',{class:'btn',onclick:async()=>{ try{ await navigator.clipboard.writeText(link()); toast('הקישור הועתק'); }catch(e){ prompt('העתיקו את הקישור:',link()); } }},'🔗 קישור'),
+    h('button',{class:'btn',onclick:()=>window.print()},'🖨️ הדפסה')));
+  if(locked){ p.append(h('div',{class:'row noprint'},h('button',{class:'btn main',onclick:()=>openUnlock('בערכה המלאה בונים דפי תיפוף משלכם.')},'🔓 לבנות דף משלי'))); return; }
+  // עריכת התיבה הנבחרת
+  const cur=bars[SH.sel];
+  let barEl;
+  const onChange=op=>{ applyBarOp(cur.slots,op); re(); };
+  barEl=barView(cur.slots,{onChange,label:`תיבה ${SH.sel+1}`});
+  p.append(h('div',{class:'sh-edit noprint'},
+    h('h2',{},`✏️ עורכים את תיבה ${SH.sel+1}`),
+    stickyWrap(barEl),
+    h('div',{class:'row'},
+      h('button',{class:'tog',onclick:()=>{ playBar(cur.slots,{onFrame:i=>barEl.onFrame(i)}); }},'▶ רק התיבה הזו'),
+      h('button',{class:'tog',onclick:()=>{ stopPlay(); }},'■'),
+      h('button',{class:'tog',onclick:()=>{ cur.slots=[null,null,null,null]; re(); }},'ניקוי התיבה'),
+      SH.sel>0? h('button',{class:'tog',onclick:()=>{ cur.slots=bars[SH.sel-1].slots.map(x=>x&&{...x}); re(); }},'העתקת התיבה הקודמת'):null,
+      SH.sel<bars.length-1? h('button',{class:'tog',onclick:()=>{ SH.sel++; re(); }},'לתיבה הבאה ←'):null),
+    shelfView(c=>{ const i=firstEmpty(cur.slots); if(i<0){ toast('התיבה מלאה'); return; } cur.slots[i]={c,down:false}; re(); },{all:true})));
+  // הדפים שלי
+  const mine=mySheets();
+  p.append(h('div',{class:'noprint',style:'margin-top:14px'},
+    h('div',{class:'shelfhead'},h('h2',{style:'margin:0'},'הדפים שלי'),h('span',{class:'sp'}),h('button',{class:'tog',onclick:()=>{ S.sheet=newSheet(); re(); }},'+ דף חדש')),
+    mine.length? h('div',{class:'mylist'},...mine.map(m=>h('a',{href:'#',onclick:e=>{ e.preventDefault(); const sh=unpackSheet(m.data); sh.id=m.id; S.sheet=sh; re(); scrollTo(0,0); }},
+      '🥁 ',m.title,h('small',{},new Date(m.at).toLocaleDateString('he-IL')),
+      h('button',{class:'tog',style:'padding:2px 8px','aria-label':'מחיקה',onclick:e=>{ e.preventDefault(); e.stopPropagation(); if(confirm('למחוק את "'+m.title+'"?')){ store.set('sheets',mySheets().filter(x=>x.id!==m.id)); re(); } }},'✕'))))
+    : h('p',{class:'hint'},'עדיין אין דפים שמורים.')));
+}
+/* דף ששותף בקישור: #sheet=... */
+(function(){ try{ const m=location.hash.match(/sheet=([^&]+)/); if(m){ const sh=unpackSheet(b64d(m[1])); sh.shared=true; S.sheet=sh; S.mode='sheet'; } }catch(e){} })();
 
 /* ======================= פתיחת הערכה ======================= */
 function openUnlock(reason){
