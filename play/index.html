@@ -65,6 +65,19 @@ h2{font-size:17px;margin:2px 4px 8px;font-weight:900}
 
 .stick{position:sticky;top:0;z-index:20;background:var(--paper);margin:0 -6px;padding:6px 6px 2px;border-radius:0 0 16px 16px}
 .stick.stuck{box-shadow:0 10px 18px -10px rgba(60,40,10,.35)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:6px;position:relative}
+.beat{position:relative;height:50px;border-radius:7px;border:1.5px solid #cfc6b0;overflow:visible;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),rgba(59,58,48,.18) calc(25% - 1px) 25%)}
+.beat:nth-child(odd){background-color:#f4eedf}.beat:nth-child(even){background-color:#e9f0f5}
+.beat.on{border-color:var(--frame);box-shadow:0 0 0 2px var(--frame)}
+.beat::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed rgba(59,58,48,.2)}
+.chip{position:absolute;height:22px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:#fff;font-weight:900;font-size:12px;
+  background:var(--g);border:1.5px solid var(--gd);direction:rtl;white-space:nowrap;z-index:2;transition:transform .05s}
+.chip.tak{top:2px}.chip.dum{bottom:2px}
+.chip.st{box-shadow:inset 0 -3px 0 rgba(0,0,0,.25)}
+.chip.wrap{border-style:dashed;opacity:.75}
+.chip.on{transform:scale(1.25);z-index:3;box-shadow:0 0 0 2px #fff,0 0 0 4px var(--gd)}
+.lanes{display:flex;justify-content:space-between;font-size:11px;color:var(--ink2);font-weight:700;margin:3px 2px 0;direction:rtl}
 /* controls */
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .play{width:56px;height:56px;border-radius:50%;border:2.5px solid var(--frame);background:#C8102E;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(140,16,34,.3)}
@@ -182,7 +195,7 @@ const CONFIG = {
 };
 /* ================================================================ */
 
-const DECK = {"groups":{"Q":{"label":"רבע","color":"#C8102E","spec":"q","dark":"#8E1022"},"E":{"label":"שתי שמיניות","color":"#1F5FBF","spec":"ee","dark":"#173F85"},"P":{"label":"קדמה ושמינית","color":"#F2B705","spec":"e|e","dark":"#7A5A00"},"A":{"label":"שתי שש-עשריות ושמינית","color":"#2E9E44","spec":"sse","dark":"#1E6B2E"},"K":{"label":"שתי קדמות ושמינית","color":"#17A2B0","spec":"ss|e","dark":"#0E6A73"},"S":{"label":"סווינג","color":"#F58A1F","spec":"e|3eq","dark":"#9A4A05"},"T":{"label":"טריולה","color":"#7B3FBE","spec":"3eee","dark":"#4F2680"},"F":{"label":"ארבע שש-עשריות","color":"#E0479E","spec":"ss|ss","dark":"#962A66"},"R":{"label":"שתק רבע","color":"#A6A6A6","spec":"rest","dark":"#555555"}},
+const DECK = {"groups":{"Q":{"label":"רבע","color":"#C8102E","spec":"q","dark":"#8E1022"},"E":{"label":"שתי שמיניות","color":"#1F5FBF","spec":"ee","dark":"#173F85"},"P":{"label":"קדמה ושמינית","color":"#F2B705","spec":"s|e","dark":"#7A5A00"},"A":{"label":"שתי שש-עשריות ושמינית","color":"#2E9E44","spec":"sse","dark":"#1E6B2E"},"K":{"label":"שתי קדמות ושמינית","color":"#17A2B0","spec":"ss|e","dark":"#0E6A73"},"S":{"label":"קדמה ושתי שמיניות","color":"#F58A1F","spec":"s|ee","dark":"#9A4A05"},"T":{"label":"טריולה","color":"#7B3FBE","spec":"3eee","dark":"#4F2680"},"F":{"label":"ארבע שש-עשריות","color":"#E0479E","spec":"ss|ss","dark":"#962A66"},"R":{"label":"שתק רבע","color":"#A6A6A6","spec":"rest","dark":"#555555"}},
 "cards":[["tut","תות",["תות"],0,"Q","dum",8],["shum","שום",["שום"],0,"Q","dum",8],["kruv","כרוב",["כרוב"],0,"Q","dum",6],["dag","דג",["דג"],0,"Q","tak",4],["mango","מנגו",["מנ","גו"],0,"E","dum",5],["hasa","חסה",["ח","סה"],0,"E","tak",5],["gezer","גזר",["ג","זר"],0,"E","dum",5],["lychee","ליצ'י",["לי","צ'י"],0,"E","tak",5],["selek","סלק",["ס","לק"],0,"E","dum",5],["kokos","קוקוס",["קו","קוס"],0,"E","dum",5],["batzal","בצל",["ב","צל"],1,"P","tak",7],["limon","לימון",["לי","מון"],1,"P","dum",7],["tapuz","תפוז",["ת","פוז"],1,"P","dum",7],["agas","אגס",["א","גס"],1,"P","tak",7],["ananas","אננס",["א","נ","נס"],0,"A","tak",3],["brokoli","ברוקולי",["ברו","קו","לי"],0,"A","dum",2],["seleri","סלרי",["ס","ל","רי"],0,"A","dum",2],["anavim","ענבים",["ע","נ","בים"],2,"K","tak",4],["teena","תאנה",["ת","א","נה"],2,"K","tak",4],["agvania","עגבניה",["עג","ב","ניה"],2,"K","tak",4],["banana","בננה",["ב","נ","נה"],1,"S","tak",4],["batata","בטטה",["ב","ט","טה"],1,"S","tak",4],["shokolad","שוקולד",["שו","קו","לד"],0,"T","dum",2],["avatiach","אבטיח",["א","ב","טי","ח"],2,"F","tak",2],["pasiflora","פסיפלורה",["פ","סי","פלו","רה"],2,"F","dum",2],["rest","שתק",["שתק"],-1,"R","",6]]
 .map(([id,name,syl,stress,group,sound,copies])=>({id,name,syl,stress,group,sound,copies}))};
 const CARD = Object.fromEntries(DECK.cards.map(c=>[c.id,c]));
@@ -410,7 +423,7 @@ function draggable(node,{onTap,payload,onDropOut}){
 function barView(slots,{onChange,flippable=false,marks=null,label='התיבה שלי'}){
   const wrap=h('div',{class:'barwrap',role:'group','aria-label':label});
   const count=h('div',{class:'count'}); wrap.append(count);
-  const nums=[], holes=[];
+  const nums=[], holes=[], beats=[];
   for(let b=0;b<slots.length/4;b++){
     const bar=h('div',{class:'bar'});
     for(let k=0;k<4;k++){ const i=b*4+k; const it=slots[i];
@@ -424,10 +437,24 @@ function barView(slots,{onChange,flippable=false,marks=null,label='התיבה ש
       } else hole.append('+');
       bar.append(slot); }
     wrap.append(bar);
+    const grid=h('div',{class:'grid','aria-hidden':'true'}); for(let k=0;k<4;k++){ const bt=h('div',{class:'beat'}); beats.push(bt); grid.append(bt); }
+    wrap.append(grid);
   }
+  // הברות על רשת של שש-עשריות: טאק למעלה, דום למטה; קדמה נופלת בפעמה הקודמת
+  const N=slots.length;
+  slots.forEach((it,i)=>{ if(isSilent(it)) return; const g=DECK.groups[it.c.group];
+    ONSETS[it.c.group].forEach((o,j)=>{ let a=i+o, wrapd=false; if(a<0){ a+=N; wrapd=true; }
+      const b=Math.floor(a+1e-9), f=a-b, tri=it.c.group==='T';
+      const ch=h('div',{class:`chip ${it.c.sound}${o===0?' st':''}${wrapd?' wrap':''}`,'data-k':i+'-'+j,
+        style:`--g:${g.color};--gd:${g.dark};left:calc(${f*100}% + 1px);width:calc(${tri?33.3:25}% - 2px)`},it.c.syl[j]);
+      beats[b].append(ch); }); });
+  wrap.append(h('div',{class:'lanes','aria-hidden':'true'},h('span',{},'▲ טאק למעלה · ▼ דום למטה'),h('span',{},'כל פעמה = 4 שש-עשריות')));
   wrap.onFrame=(info)=>{
     count.textContent=info.count||'';
     nums.forEach((n,i)=>n.classList.toggle('on',i===info.beat));
+    beats.forEach((n,i)=>n.classList.toggle('on',i===info.beat));
+    wrap.querySelectorAll('.chip.on').forEach(c=>c.classList.remove('on'));
+    if(info.note){ const c=wrap.querySelector(`.chip[data-k="${info.note.slot}-${info.note.syl}"]`); if(c) c.classList.add('on'); }
     wrap.querySelectorAll('.nm span.on').forEach(s=>s.classList.remove('on'));
     if(info.note){ const ce=holes[info.note.slot].querySelector('.fc'); const s=ce&&ce.querySelector(`.nm [data-s="${info.note.syl}"]`); if(s) s.classList.add('on'); }
   };
