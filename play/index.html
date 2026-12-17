@@ -83,7 +83,11 @@ h2{font-size:17px;margin:2px 4px 8px;font-weight:900}
 .sh-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;position:relative}
 .sh-bar{background:#fff;border:2px solid var(--frame);border-radius:12px;padding:5px 5px 4px;cursor:pointer;position:relative}
 .sh-bar.sel{box-shadow:0 0 0 3px #1F5FBF}
-.sh-bar.play{box-shadow:0 0 0 3px #C8102E}
+.sh-bar.playing{box-shadow:0 0 0 3px #C8102E}
+.sh-cell.now{border:3px solid #C8102E!important;box-shadow:0 0 0 2px #fff inset}
+.sh-bar .beat.now{border-color:#C8102E;box-shadow:0 0 0 2px #C8102E}
+.hole.now .fc{box-shadow:0 0 0 4px #C8102E}
+.hole.now{border-color:#C8102E}
 .sh-bar .no{position:absolute;top:-9px;left:6px;background:var(--frame);color:#fff;font-size:11px;font-weight:900;border-radius:999px;padding:0 6px;line-height:17px}
 .sh-cells{display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
 .sh-cell{aspect-ratio:1/1.15;border-radius:7px;background:#faf6ea;border:1px dashed #cfc6b0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;direction:rtl}
@@ -481,6 +485,7 @@ function barView(slots,{onChange,flippable=false,marks=null,label='התיבה ש
     count.textContent=info.count||'';
     nums.forEach((n,i)=>n.classList.toggle('on',i===info.beat));
     beats.forEach((n,i)=>n.classList.toggle('on',i===info.beat));
+    holes.forEach((n,i)=>n.classList.toggle('now',i===info.beat));
     wrap.querySelectorAll('.chip.on').forEach(c=>c.classList.remove('on'));
     if(info.note){ const c=wrap.querySelector(`.chip[data-k="${info.note.slot}-${info.note.syl}"]`); if(c) c.classList.add('on'); }
     wrap.querySelectorAll('.nm span.on').forEach(s=>s.classList.remove('on'));
@@ -544,7 +549,7 @@ function renderHeader(){
 function renderTabs(){
   const t=$('#tabs'); t.innerHTML='';
   [['free','בונים תיבה',''],['drum','המקיש מול הבונים','נגד המחשב'],['friends','משחק עם חברים','טלפון אחד'],['sheet','דף תיפוף','יצירה שלמה']].forEach(([m,l,sub])=>{
-    const locked=m!=='free'&&!S.full&&!(m==='sheet'&&S.sheet&&S.sheet.shared);
+    const locked=m!=='free'&&!S.full&&!(m==='sheet'&&S.sheet&&S.sheet.shared)&&!(m==='friends'&&S.friends&&S.friends.shared);
     t.append(h('button',{role:'tab','aria-selected':String(S.mode===m),onclick:()=>{ if(locked){ openUnlock(m==='sheet'?'דף התיפוף פתוח בערכה המלאה.':'המשחק מול המקיש פתוח בערכה המלאה.'); return; } S.mode=m; render(); }},
       l, h('span',{class:'lk'},locked?'🔒 ערכה מלאה':sub)));
   });
@@ -553,9 +558,14 @@ function renderTabs(){
 /* ---- 1. בונים תיבה ---- */
 function renderFree(p){
   const F=S.free;
-  if(!S.full && F.slots.length>4) F.slots=F.slots.slice(0,4);
+  if(!S.full && !F.shared && F.slots.length>4) F.slots=F.slots.slice(0,4);
   let barEl;
-  const redraw=()=>{ const n=barView(F.slots,{onChange:op=>{ applyBarOp(F.slots,op); redraw(); }}); barEl.replaceWith(n); barEl=n; };
+  const shareBox=h('div');
+  const fillShare=()=>{ shareBox.innerHTML=''; if(!F.slots.some(Boolean)) return;
+    shareBox.append(h('h2',{style:'margin-top:14px'},'לשתף את המקצב'),
+      h('p',{class:'hint'},'שלחו לחבר – הוא ישמע, יוכל לנגן איתכם או לשנות ולשלוח בחזרה.'),
+      shareRow('🥁 יצרתי מקצב בפרוטי ביט – תקשיבו ותנגנו איתי:',baseURL()+'#bar='+encSlots(F.slots))); };
+  const redraw=()=>{ const n=barView(F.slots,{onChange:op=>{ applyBarOp(F.slots,op); redraw(); }}); barEl.replaceWith(n); barEl=n; fillShare(); };
   barEl=barView(F.slots,{onChange:op=>{ applyBarOp(F.slots,op); redraw(); }});
   const addBar=S.full? h('button',{class:'tog',onclick:()=>{ if(F.slots.length===4) F.slots.push(null,null,null,null); else F.slots=F.slots.slice(0,4); render(); }}, F.slots.length===4?'+ תיבה שנייה':'− תיבה אחת') : null;
   const clear=h('button',{class:'tog',onclick:()=>{ F.slots=F.slots.map(()=>null); stopPlay(); render(); }},'ניקוי');
@@ -567,6 +577,7 @@ function renderFree(p){
     h('div',{class:'shelfhead'},h('h2',{style:'margin:0'},'מדף הפירות'),h('span',{class:'sp'}), S.full?null:h('button',{class:'pill gold',onclick:()=>openUnlock()},'עוד 17 פירות 🔒')),
     shelfView(c=>{ const i=firstEmpty(F.slots); if(i<0){ toast('התיבה מלאה – הקישו על קלף כדי לפנות מקום'); return;} F.slots[i]={c,down:false}; redraw(); })
   );
+  p.append(shareBox); fillShare();
   if(!S.full) p.append(h('div',{class:'msg info'},'זו טעימה: 8 פירות – אחד מכל משפחה ריתמית – ושתק. בערכה המלאה: כל 25 הפירות, שתי תיבות, ומשחק "המקיש מול הבונים" לבד או עם חברים. ',
     h('a',{href:'#',onclick:e=>{e.preventDefault();openUnlock();}},'איך פותחים?')));
 }
@@ -654,6 +665,8 @@ function renderFriends(p){
       h('p',{class:'hint'},'המקיש בונה תיבה של 4 קלפים (בלי שהבונים רואים!), אפשר לשמוע ולתרגל. אחר כך מסתירים ומעבירים את הטלפון. אפשר גם להקיש בעצמכם על התוף – והבונים מנסים לבנות מהקלפים המודפסים.'),
       stickyWrap(barEl), transport(()=>R.target,{onFrame:i=>barEl.onFrame(i)}),
       h('div',{class:'row'},h('button',{class:'btn main',disabled:R.target.some(x=>!x)?'':null,onclick:()=>{ stopPlay(); R.phase='pass'; re(); }},'הסתר והעבר לבונים ←')),
+      R.target.every(Boolean)? h('div',{},h('p',{class:'hint'},'או שלחו את המקצב כאתגר לחבר רחוק – הוא ישמע אותו בלי לראות, וינסה לבנות:'),
+        shareRow('🥁 הקשתי מקצב בסוד בפרוטי ביט – תצליחו לבנות אותו?',baseURL()+'#challenge='+btoa(encSlots(R.target)).replace(/=+$/,''))):null,
       shelfView(c=>{ const i=firstEmpty(R.target); if(i<0){toast('התיבה מלאה');return;} R.target[i]={c,down:false}; re(); },{all:true}));
   } else if(R.phase==='pass'){
     p.append(h('div',{class:'pass'},h('div',{class:'big'},'🤫📱'),h('h2',{},'העבירו את הטלפון לבונים'),h('p',{class:'hint'},'התיבה של המקיש מוסתרת.'),
@@ -673,13 +686,25 @@ function renderFriends(p){
       h('button',{class:'btn green',disabled:R.slots.some(x=>!x)?'':null,onclick:()=>{ const m=compare(R.target,R.slots); R.marks=m;
         if(m.every(x=>x==='ok')){ R.revealed=true; R.msg=['good','✓ בדיוק! מחליפים תפקידים.']; } else R.msg=['bad',`${m.filter(x=>x==='ok').length} מתוך 4 נכונים. נסו שוב.`]; re(); }},'בדיקה'),
       h('button',{class:'btn',onclick:()=>{ R.revealed=true; R.msg=['info','זו הייתה התיבה של המקיש.']; re(); }},'גלה'));
-    row.append(h('button',{class:'btn main',onclick:()=>{ S.friends=null; re(); }},'סיבוב חדש – מחליפים מקיש'));
+    row.append(S.full? h('button',{class:'btn main',onclick:()=>{ S.friends=null; re(); }},'סיבוב חדש – מחליפים מקיש')
+      : h('button',{class:'btn main',onclick:()=>openUnlock('לשלוח אתגרים משלכם ולשחק עם כל הפירות – בערכה המלאה.')},'🔓 לשלוח אתגר משלי'));
     p.append(row);
     if(!R.revealed) p.append(h('h2',{style:'margin-top:10px'},'מדף הפירות'),
       shelfView(c=>{ const i=firstEmpty(R.slots); if(i<0){toast('התיבה מלאה');return;} R.slots[i]={c,down:false}; R.marks=null; R.msg=null; re(); },{all:true}));
   }
 }
 
+
+
+/* ---------- שיתוף מקצב ואתגר ---------- */
+function encSlots(sl){ return sl.map(x=>x?(x.down?'~':'')+x.c.id:'').join(','); }
+function decSlots(str){ const a=str.split(',').map(t=>{ if(!t) return null; const d=t[0]==='~', id=d?t.slice(1):t; return CARD[id]?{c:CARD[id],down:d}:null; }); const n=a.length>4?8:4; while(a.length<n) a.push(null); return a.slice(0,n); }
+function baseURL(){ return location.origin+location.pathname; }
+function shareRow(text,link){
+  return h('div',{class:'row'},
+    h('a',{class:'btn',style:'text-decoration:none;color:inherit',href:'https://wa.me/?text='+encodeURIComponent(text+'\n'+link),target:'_blank',rel:'noopener'},'📨 שיתוף בוואטסאפ'),
+    h('button',{class:'btn',onclick:async()=>{ try{ await navigator.clipboard.writeText(link); toast('הקישור הועתק'); }catch(e){ prompt('העתיקו את הקישור:',link); } }},'🔗 קישור'));
+}
 
 /* ======================= 4. דף תיפוף ======================= */
 function emptyBar(){ return {slots:[null,null,null,null],reps:1}; }
@@ -743,12 +768,14 @@ function renderSheet(p){
   const items=[];
   bars.forEach((b,bi)=>{ if(b.slots.every(x=>!x)) return; for(let r=0;r<b.reps;r++){ items.push(...b.slots); for(let q=0;q<4;q++) seq.push([bi,r]); } });
   const playB=h('button',{class:'play','aria-label':'השמעת היצירה'}); playB.innerHTML=PLAYICON;
-  const idle=()=>{ playB.classList.remove('stop'); playB.innerHTML=PLAYICON; views.forEach(v=>{v.classList.remove('play'); v.cnt.textContent='';}); };
+  const idle=()=>{ playB.classList.remove('stop'); playB.innerHTML=PLAYICON; views.forEach(v=>{v.classList.remove('playing'); v.cnt.textContent=''; v.querySelectorAll('.now').forEach(n=>n.classList.remove('now'));}); };
   playB.onclick=()=>{
     if(PLAY&&playB.classList.contains('stop')){ stopPlay(); idle(); return; }
     if(!items.length){ toast('בנו קודם תיבות בדף'); return; }
-    playBar(items,{onFrame:info=>{ views.forEach(v=>v.classList.remove('play'));
-        if(info.beat>=0&&seq[info.beat]){ const [bi,r]=seq[info.beat]; const v=views[bi]; v.classList.add('play'); const tot=bars[bi].reps; v.cnt.textContent=tot>1?`${r+1}/${tot}`:''; } },
+    playBar(items,{onFrame:info=>{ views.forEach(v=>{ v.classList.remove('playing'); v.querySelectorAll('.now').forEach(n=>n.classList.remove('now')); });
+        if(info.beat>=0&&seq[info.beat]){ const [bi,r]=seq[info.beat], q=info.beat%4; const v=views[bi]; v.classList.add('playing');
+          const c=v.querySelectorAll('.sh-cell')[q], g=v.querySelectorAll('.beat')[q]; c&&c.classList.add('now'); g&&g.classList.add('now');
+          const tot=bars[bi].reps; v.cnt.textContent=tot>1?`${r+1}/${tot}`:''; } },
       onEnd:idle});
     playB.classList.add('stop'); playB.innerHTML=STOPICON;
   };
@@ -797,6 +824,11 @@ function renderSheet(p){
       h('button',{class:'tog',style:'padding:2px 8px','aria-label':'מחיקה',onclick:e=>{ e.preventDefault(); e.stopPropagation(); if(confirm('למחוק את "'+m.title+'"?')){ store.set('sheets',mySheets().filter(x=>x.id!==m.id)); re(); } }},'✕'))))
     : h('p',{class:'hint'},'עדיין אין דפים שמורים.')));
 }
+/* מקצב או אתגר ששותפו בקישור */
+(function(){ try{
+  const b=location.hash.match(/bar=([^&]+)/); if(b){ S.free={bars:1,slots:decSlots(decodeURIComponent(b[1])),shared:true}; S.mode='free'; }
+  const c=location.hash.match(/challenge=([^&]+)/); if(c){ const t=decSlots(atob(c[1])); S.friends={phase:'guess',target:t,slots:t.map(()=>null),marks:null,msg:['info','🥁 קיבלתם אתגר! הקשיבו למקצב הסודי ובנו אותו מהמדף.'],revealed:false,shared:true}; S.mode='friends'; }
+}catch(e){} })();
 /* דף ששותף בקישור: #sheet=... */
 (function(){ try{ const m=location.hash.match(/sheet=([^&]+)/); if(m){ const sh=unpackSheet(b64d(m[1])); sh.shared=true; S.sheet=sh; S.mode='sheet'; } }catch(e){} })();
 
