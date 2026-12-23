@@ -118,6 +118,7 @@ h2{font-size:17px;margin:2px 4px 8px;font-weight:900}
 .tog{border:2px solid var(--frame);background:#fff;border-radius:12px;padding:7px 10px;font-weight:700;font-size:13.5px}
 .tog[aria-pressed=true]{background:#e8efd6;border-color:var(--leafd);color:var(--leafd)}
 .snd{display:inline-flex;gap:6px;align-items:center}.snd select.tog{padding:6px 8px;background:#fff}
+.play.lbl{width:auto;height:46px;border-radius:24px;padding:0 14px 0 10px;gap:6px;color:#fff}.play.lbl svg{width:22px;height:22px}.play span{font-size:14px;font-weight:700}.play.one{background:#4a6a2a;box-shadow:0 4px 10px rgba(40,70,20,.3)}
 .tempo{display:flex;align-items:center;gap:6px;font-weight:700;font-size:13.5px;flex:1 1 150px}
 .tempo input{flex:1;accent-color:#C8102E;min-width:80px}
 .btn{border:2px solid var(--frame);background:#fff;border-radius:14px;padding:10px 14px;font-weight:900;font-size:15px}
@@ -327,7 +328,8 @@ function cardEl(c,{down=false,locked=false}={}){
 }
 
 /* ---------- audio ---------- */
-let AC=null, NOISE=null;
+let AC=null, NOISE=null, MASTER=null;
+function newMaster(){ MASTER=AC.createGain(); MASTER.connect(AC.destination); }
 /* ערכות צליל: דגימות (תופים, וודבלוק, קונגס) וכלים מלודיים (ויברפון, אקורדיון) */
 const KITS={
   drums:{label:'תופים',dum:'kick',tak:'snare'},
@@ -349,28 +351,28 @@ function loadSamples(){
 function ac(){
   if(!AC){ AC=new (window.AudioContext||window.webkitAudioContext)();
     NOISE=AC.createBuffer(1,AC.sampleRate*.25,AC.sampleRate); const d=NOISE.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
-    loadSamples(); }
+    newMaster(); loadSamples(); }
   if(AC.state==='suspended') AC.resume();
   return AC;
 }
 function env(g,t,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+.004); g.gain.exponentialRampToValueAtTime(0.0001,t+dec); }
-function playBuf(name,t,vol){ const b=BUF[name]; if(!b) return false; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=vol; s.connect(g).connect(AC.destination); s.start(t); return true; }
+function playBuf(name,t,vol){ const b=BUF[name]; if(!b) return false; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=vol; s.connect(g).connect(MASTER); s.start(t); return true; }
 function synthDum(t,acc){
   const v=acc?1:.8;
   const o=AC.createOscillator(), g=AC.createGain(); o.type='sine';
   o.frequency.setValueAtTime(190,t); o.frequency.exponentialRampToValueAtTime(85,t+.14);
-  env(g,t,.85*v,.38); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+.4);
+  env(g,t,.85*v,.38); o.connect(g).connect(MASTER); o.start(t); o.stop(t+.4);
   const o2=AC.createOscillator(), g3=AC.createGain(); o2.type='triangle';
   o2.frequency.setValueAtTime(420,t); o2.frequency.exponentialRampToValueAtTime(240,t+.08);
-  env(g3,t,.32*v,.12); o2.connect(g3).connect(AC.destination); o2.start(t); o2.stop(t+.14);
+  env(g3,t,.32*v,.12); o2.connect(g3).connect(MASTER); o2.start(t); o2.stop(t+.14);
   const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g2=AC.createGain(); n.buffer=NOISE; f.type='bandpass'; f.frequency.value=1200; f.Q.value=.8;
-  env(g2,t,.28*v,.035); n.connect(f).connect(g2).connect(AC.destination); n.start(t); n.stop(t+.05);
+  env(g2,t,.28*v,.035); n.connect(f).connect(g2).connect(MASTER); n.start(t); n.stop(t+.05);
 }
 function synthTak(t,acc){
   const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(); n.buffer=NOISE; f.type='bandpass'; f.frequency.value=3200; f.Q.value=.9;
-  env(g,t,acc?.9:.72,.09); n.connect(f).connect(g).connect(AC.destination); n.start(t); n.stop(t+.12);
+  env(g,t,acc?.9:.72,.09); n.connect(f).connect(g).connect(MASTER); n.start(t); n.stop(t+.12);
   const o=AC.createOscillator(), g2=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(900,t); o.frequency.exponentialRampToValueAtTime(620,t+.05);
-  env(g2,t,acc?.35:.28,.07); o.connect(g2).connect(AC.destination); o.start(t); o.stop(t+.09);
+  env(g2,t,acc?.35:.28,.07); o.connect(g2).connect(MASTER); o.start(t); o.stop(t+.09);
 }
 /* ויברפון: שני סינוסים + ויברטו + דעיכה ארוכה (מהמשחק הקלאסי) */
 function vibes(t,freq,vol){
@@ -378,7 +380,7 @@ function vibes(t,freq,vol){
   o1.type='sine'; o1.frequency.value=freq; o2.type='sine'; o2.frequency.value=freq*1.003; o3.type='sine'; o3.frequency.value=freq*2; g3.gain.value=.06;
   vib.frequency.value=4.8; vg.gain.setValueAtTime(0,t); vg.gain.linearRampToValueAtTime(freq*.006,t+.08); vib.connect(vg); vg.connect(o1.frequency); vg.connect(o2.frequency);
   g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(vol*.3,t+.08); g.gain.exponentialRampToValueAtTime(.001,t+.7);
-  o1.connect(g); o2.connect(g); o3.connect(g3).connect(g); g.connect(AC.destination);
+  o1.connect(g); o2.connect(g); o3.connect(g3).connect(g); g.connect(MASTER);
   [o1,o2,o3,vib].forEach(o=>{o.start(t);o.stop(t+.75);});
 }
 /* אקורדיון: מסור מסונן + ויברטו, מחזיק עד התו הבא */
@@ -388,7 +390,7 @@ function accordion(t,freq,vol,dur){
   f.type='lowpass'; f.frequency.value=freq*4; f.Q.value=1.2;
   const end=t+Math.max(.12,dur-.03);
   g.gain.setValueAtTime(.001,t); g.gain.linearRampToValueAtTime(vol,t+.03); g.gain.setValueAtTime(vol,end-.06); g.gain.exponentialRampToValueAtTime(.001,end);
-  o.connect(f).connect(g).connect(AC.destination); o.start(t); vib.start(t); o.stop(end+.02); vib.stop(end+.02);
+  o.connect(f).connect(g).connect(MASTER); o.start(t); vib.start(t); o.stop(end+.02); vib.stop(end+.02);
 }
 function midiToFreq(m){ return 440*Math.pow(2,(m-69)/12); }
 function scaleFreqs(){ const iv=SCALES[S.scale].iv, r=ROOT_MIDI[S.root], out=[]; for(let o=0;o<2;o++) iv.forEach(i=>out.push(midiToFreq(r+i+o*12))); return out; }
@@ -412,12 +414,14 @@ function hitDum(t,acc){ const k=KITS[S.kit]; if(k&&k.dum&&playBuf(k.dum,t,acc?1:
 function hitTak(t,acc){ const k=KITS[S.kit]; if(k&&k.tak&&playBuf(k.tak,t,acc?.9:.72)) return; synthTak(t,acc); }
 function tick(t,accent,vol=1){
   const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=accent?1750:1150;
-  env(g,t,(accent?.09:.055)*vol,.03); o.connect(g).connect(AC.destination); o.start(t); o.stop(t+.04);
+  env(g,t,(accent?.09:.055)*vol,.03); o.connect(g).connect(MASTER); o.start(t); o.stop(t+.04);
 }
 /* item = {c, down} | null */
 function isSilent(it){ return !it || it.down || it.c.group==='R'; }
 let PLAY=null;
-function stopPlay(){ if(PLAY){ PLAY.stop(); PLAY=null; } }
+function stopPlay(){ if(PLAY){ PLAY.stop(); PLAY=null; }
+  /* השתקה מיידית: סוגרים את ערוץ המאסטר שכל הצלילים המתוזמנים מחוברים אליו, ופותחים ערוץ חדש להשמעה הבאה */
+  if(AC&&MASTER){ const old=MASTER; old.gain.cancelScheduledValues(AC.currentTime); old.gain.setValueAtTime(old.gain.value,AC.currentTime); old.gain.linearRampToValueAtTime(0,AC.currentTime+.02); setTimeout(()=>{try{old.disconnect();}catch(e){}},200); newMaster(); } }
 function playBar(items,{loop=S.loop,countIn=true,onFrame=()=>{},onEnd=()=>{}}={}){
   stopPlay(); ac(); MEL=null;
   const beat=60/S.bpm, n=items.length, len=n*beat;
@@ -843,26 +847,39 @@ function renderSheet(p){
   const seq=[]; // לכל פעמה: [barIdx, rep]
   const items=[];
   bars.forEach((b,bi)=>{ if(b.slots.every(x=>!x)) return; for(let r=0;r<b.reps;r++){ items.push(...b.slots); for(let q=0;q<4;q++) seq.push([bi,r]); } });
-  const playB=h('button',{class:'play','aria-label':'השמעת היצירה'}); playB.innerHTML=PLAYICON;
-  const idle=()=>{ playB.classList.remove('stop'); playB.innerHTML=PLAYICON; views.forEach(v=>{v.classList.remove('playing'); v.cnt.textContent=''; v.querySelectorAll('.now').forEach(n=>n.classList.remove('now'));}); };
+  /* שני כפתורי השמעה: התיבה שבעבודה בלבד, או כל היצירה */
+  const playB=h('button',{class:'play lbl','aria-label':'השמעת כל היצירה'}); playB.innerHTML=PLAYICON+'<span>כל היצירה</span>';
+  const playOne=h('button',{class:'play lbl one','aria-label':'השמעת התיבה שבעבודה'}); playOne.innerHTML=PLAYICON+`<span>תיבה ${SH.sel+1}</span>`;
+  const clearHi=()=>views.forEach(v=>{v.classList.remove('playing'); v.cnt.textContent=''; v.querySelectorAll('.now').forEach(n=>n.classList.remove('now'));});
+  const idle=()=>{ [playB,playOne].forEach(b=>b.classList.remove('stop')); playB.innerHTML=PLAYICON+'<span>כל היצירה</span>'; playOne.innerHTML=PLAYICON+`<span>תיבה ${SH.sel+1}</span>`; clearHi(); if(barEl&&barEl.onFrame) barEl.onFrame({count:null,beat:-1,note:null}); };
+  let barEl=null;
   playB.onclick=()=>{
     if(PLAY&&playB.classList.contains('stop')){ stopPlay(); idle(); return; }
     if(!items.length){ toast('בנו קודם תיבות בדף'); return; }
-    playBar(items,{onFrame:info=>{ views.forEach(v=>{ v.classList.remove('playing'); v.querySelectorAll('.now').forEach(n=>n.classList.remove('now')); });
+    stopPlay(); idle();
+    playBar(items,{onFrame:info=>{ clearHi();
         if(info.beat>=0&&seq[info.beat]){ const [bi,r]=seq[info.beat], q=info.beat%4; const v=views[bi]; v.classList.add('playing');
           const c=v.querySelectorAll('.sh-cell')[q], g=v.querySelectorAll('.beat')[q]; c&&c.classList.add('now'); g&&g.classList.add('now');
           const tot=bars[bi].reps; v.cnt.textContent=tot>1?`${r+1}/${tot}`:''; } },
       onEnd:idle});
-    playB.classList.add('stop'); playB.innerHTML=STOPICON;
+    playB.classList.add('stop'); playB.innerHTML=STOPICON+'<span>עצירה</span>';
+  };
+  playOne.onclick=()=>{
+    if(PLAY&&playOne.classList.contains('stop')){ stopPlay(); idle(); return; }
+    const cur=bars[SH.sel]; if(!cur||cur.slots.every(x=>!x)){ toast('התיבה הנבחרת ריקה'); return; }
+    stopPlay(); idle();
+    playBar(cur.slots,{onFrame:info=>{ clearHi(); const v=views[SH.sel]; if(info.beat>=0&&v){ v.classList.add('playing'); const q=info.beat%4; const c=v.querySelectorAll('.sh-cell')[q], g=v.querySelectorAll('.beat')[q]; c&&c.classList.add('now'); g&&g.classList.add('now'); }
+        if(barEl&&barEl.onFrame) barEl.onFrame(info); }, onEnd:idle});
+    playOne.classList.add('stop'); playOne.innerHTML=STOPICON+'<span>עצירה</span>';
   };
   const totalBars=bars.reduce((a,b)=>a+(b.slots.some(Boolean)?b.reps:0),0);
   p.append(h('h2',{class:'noprint'},'דף תיפוף · יצירה שלמה'),
-    h('p',{class:'hint noprint'}, locked? 'דף ששותף איתכם – אפשר לנגן. כדי לבנות דפים משלכם צריך את הערכה המלאה.' : 'בוחרים תיבה (מסומנת בכחול), ממלאים אותה למטה, וקובעים כמה פעמים מתופפים אותה (− / +). ▶ מנגן את כל היצירה ברצף.'),
+    h('p',{class:'hint noprint'}, locked? 'דף ששותף איתכם – אפשר לנגן. כדי לבנות דפים משלכם צריך את הערכה המלאה.' : 'בוחרים תיבה (מסומנת בכחול), ממלאים אותה למטה, וקובעים כמה פעמים מתופפים אותה (− / +). הכפתור הירוק מנגן רק את התיבה שבעבודה, האדום – את כל היצירה ברצף. לחיצה נוספת משתיקה מיד.'),
     title, rowsEl);
   if(!locked) p.append(h('div',{class:'row noprint'},
     h('button',{class:'tog',onclick:()=>{ SH.rows.push([emptyBar(),emptyBar()]); re(); }},'+ שורה'),
     SH.rows.length>1? h('button',{class:'tog',onclick:()=>{ SH.rows.pop(); re(); }},'− שורה אחרונה'):null));
-  p.append(h('div',{class:'ctl noprint'},playB,
+  p.append(h('div',{class:'ctl noprint'},playOne,playB,
     h('button',{class:'tog','aria-pressed':String(S.loop),onclick:e=>{S.loop=!S.loop;e.currentTarget.setAttribute('aria-pressed',S.loop);}},'🔁 לולאה'),
     h('button',{class:'tog','aria-pressed':String(S.metro),onclick:e=>{S.metro=!S.metro;store.set('metro',S.metro);e.currentTarget.setAttribute('aria-pressed',S.metro);}},'מטרונום'),
     (()=>{ const v=h('b',{},String(S.bpm)); const r=h('input',{type:'range',min:'50',max:'130',step:'2',value:String(S.bpm),'aria-label':'מהירות'}); r.oninput=()=>{S.bpm=+r.value;v.textContent=S.bpm;store.set('bpm',S.bpm);}; return h('label',{class:'tempo'},'🐢',r,v); })(),
@@ -878,15 +895,14 @@ function renderSheet(p){
   if(locked){ p.append(h('div',{class:'row noprint'},h('button',{class:'btn main',onclick:()=>openUnlock('בערכה המלאה בונים דפי תיפוף משלכם.')},'🔓 לבנות דף משלי'))); return; }
   // עריכת התיבה הנבחרת
   const cur=bars[SH.sel];
-  let barEl;
   const onChange=op=>{ applyBarOp(cur.slots,op); re(); };
   barEl=barView(cur.slots,{onChange,label:`תיבה ${SH.sel+1}`});
   p.append(h('div',{class:'sh-edit noprint'},
     h('h2',{},`✏️ עורכים את תיבה ${SH.sel+1}`),
     stickyWrap(barEl),
     h('div',{class:'row'},
-      h('button',{class:'tog',onclick:()=>{ playBar(cur.slots,{onFrame:i=>barEl.onFrame(i)}); }},'▶ רק התיבה הזו'),
-      h('button',{class:'tog',onclick:()=>{ stopPlay(); }},'■'),
+      h('button',{class:'tog',onclick:()=>playOne.click()},'▶ רק התיבה הזו'),
+      h('button',{class:'tog',onclick:()=>{ stopPlay(); idle(); }},'■ השתקה'),
       h('button',{class:'tog',onclick:()=>{ cur.slots=[null,null,null,null]; re(); }},'ניקוי התיבה'),
       SH.sel>0? h('button',{class:'tog',onclick:()=>{ cur.slots=bars[SH.sel-1].slots.map(x=>x&&{...x}); re(); }},'העתקת התיבה הקודמת'):null,
       SH.sel<bars.length-1? h('button',{class:'tog',onclick:()=>{ SH.sel++; re(); }},'לתיבה הבאה ←'):null),
