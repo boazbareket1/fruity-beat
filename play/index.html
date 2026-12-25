@@ -113,6 +113,12 @@ h2{font-size:17px;margin:2px 4px 8px;font-weight:900}
   .panel{box-shadow:none}.panel::before{display:none}
   .sh-bar{break-inside:avoid}.sh-title{border:0}
 }
+.vol{position:relative}
+.vol>summary{list-style:none;cursor:pointer}.vol>summary::-webkit-details-marker{display:none}
+.vol[open]>summary{background:#e8efd6;border-color:var(--leafd);color:var(--leafd)}
+.volbox{position:absolute;z-index:30;top:calc(100% + 6px);inset-inline-start:0;background:#fff;border:2px solid var(--frame);border-radius:14px;padding:10px 12px;min-width:240px;box-shadow:0 10px 24px rgba(60,40,10,.2);display:grid;gap:8px}
+.volrow{display:grid;grid-template-columns:72px 1fr 34px;align-items:center;gap:8px;font-weight:700;font-size:13.5px}
+.volrow input{accent-color:#C8102E;width:100%}.volrow b{text-align:left;font-size:12.5px;color:var(--ink2)}
 /* controls */
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
 .play{width:56px;height:56px;border-radius:50%;border:2.5px solid var(--frame);background:#C8102E;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 10px rgba(140,16,34,.3)}
@@ -248,6 +254,7 @@ const S = {
   full: !!store.get('unlock',null),
   mode: 'free', level: store.get('level','easy'),
   bpm: store.get('bpm',CONFIG.bpm), metro: store.get('metro',true), loop: true,
+  vol: Object.assign({all:.9,dum:1,tak:1},store.get('vol',{})),
   kit: store.get('kit','drums'), scale: store.get('scale','major'), root: store.get('root','C'),
   free: { bars:1, slots:[null,null,null,null] },
   drum: null, friends: null,
@@ -331,8 +338,12 @@ function cardEl(c,{down=false,locked=false}={}){
 }
 
 /* ---------- audio ---------- */
-let AC=null, NOISE=null, MASTER=null;
-function newMaster(){ MASTER=AC.createGain(); MASTER.connect(AC.destination); }
+let AC=null, NOISE=null, MASTER=null, OUT=null;
+/* OUT = ווליום כללי (קבוע) · MASTER = שער ההשתקה שמתחלף בכל עצירה */
+function newMaster(){ if(!OUT){ OUT=AC.createGain(); OUT.gain.value=S.vol.all; OUT.connect(AC.destination); } MASTER=AC.createGain(); MASTER.connect(OUT); }
+/* ווליום נפרד לבס (דום) ולסנר (טאק): צומת קטן לכל מכה, מחובר לשער הנוכחי */
+function voice(kind){ const g=AC.createGain(); g.gain.value=S.vol[kind]; g.connect(MASTER); return g; }
+function setVol(kind,v){ S.vol[kind]=v; store.set('vol',S.vol); if(kind==='all'&&OUT&&AC) OUT.gain.setTargetAtTime(v,AC.currentTime,.02); }
 /* ערכות צליל: דגימות (תופים, וודבלוק, קונגס) וכלים מלודיים (ויברפון, אקורדיון) */
 const KITS={
   drums:{label:'תופים',dum:'kick',tak:'snare'},
@@ -359,23 +370,23 @@ function ac(){
   return AC;
 }
 function env(g,t,peak,dec){ g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+.004); g.gain.exponentialRampToValueAtTime(0.0001,t+dec); }
-function playBuf(name,t,vol){ const b=BUF[name]; if(!b) return false; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=vol; s.connect(g).connect(MASTER); s.start(t); return true; }
-function synthDum(t,acc){
+function playBuf(name,t,vol,dest){ const b=BUF[name]; if(!b) return false; const s=AC.createBufferSource(), g=AC.createGain(); s.buffer=b; g.gain.value=vol; s.connect(g).connect(dest||MASTER); s.start(t); return true; }
+function synthDum(t,acc,D=MASTER){
   const v=acc?1:.8;
   const o=AC.createOscillator(), g=AC.createGain(); o.type='sine';
   o.frequency.setValueAtTime(190,t); o.frequency.exponentialRampToValueAtTime(85,t+.14);
-  env(g,t,.85*v,.38); o.connect(g).connect(MASTER); o.start(t); o.stop(t+.4);
+  env(g,t,.85*v,.38); o.connect(g).connect(D); o.start(t); o.stop(t+.4);
   const o2=AC.createOscillator(), g3=AC.createGain(); o2.type='triangle';
   o2.frequency.setValueAtTime(420,t); o2.frequency.exponentialRampToValueAtTime(240,t+.08);
-  env(g3,t,.32*v,.12); o2.connect(g3).connect(MASTER); o2.start(t); o2.stop(t+.14);
+  env(g3,t,.32*v,.12); o2.connect(g3).connect(D); o2.start(t); o2.stop(t+.14);
   const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g2=AC.createGain(); n.buffer=NOISE; f.type='bandpass'; f.frequency.value=1200; f.Q.value=.8;
-  env(g2,t,.28*v,.035); n.connect(f).connect(g2).connect(MASTER); n.start(t); n.stop(t+.05);
+  env(g2,t,.28*v,.035); n.connect(f).connect(g2).connect(D); n.start(t); n.stop(t+.05);
 }
-function synthTak(t,acc){
+function synthTak(t,acc,D=MASTER){
   const n=AC.createBufferSource(), f=AC.createBiquadFilter(), g=AC.createGain(); n.buffer=NOISE; f.type='bandpass'; f.frequency.value=3200; f.Q.value=.9;
-  env(g,t,acc?.9:.72,.09); n.connect(f).connect(g).connect(MASTER); n.start(t); n.stop(t+.12);
+  env(g,t,acc?.9:.72,.09); n.connect(f).connect(g).connect(D); n.start(t); n.stop(t+.12);
   const o=AC.createOscillator(), g2=AC.createGain(); o.type='triangle'; o.frequency.setValueAtTime(900,t); o.frequency.exponentialRampToValueAtTime(620,t+.05);
-  env(g2,t,acc?.35:.28,.07); o.connect(g2).connect(MASTER); o.start(t); o.stop(t+.09);
+  env(g2,t,acc?.35:.28,.07); o.connect(g2).connect(D); o.start(t); o.stop(t+.09);
 }
 /* ויברפון: שני סינוסים + ויברטו + דעיכה ארוכה (מהמשחק הקלאסי) */
 function vibes(t,freq,vol){
@@ -413,8 +424,8 @@ function planMelody(items){
 }
 let MEL=null; /* תוכנית המנגינה של ההשמעה הנוכחית */
 function hitNote(t,freq,acc,dur){ if(S.kit==='accordion') accordion(t,freq,acc?.34:.26,dur); else vibes(t,freq,acc?.6:.45); }
-function hitDum(t,acc){ const k=KITS[S.kit]; if(k&&k.dum&&playBuf(k.dum,t,acc?1:.8)) return; synthDum(t,acc); }
-function hitTak(t,acc){ const k=KITS[S.kit]; if(k&&k.tak&&playBuf(k.tak,t,acc?.9:.72)) return; synthTak(t,acc); }
+function hitDum(t,acc){ const D=voice('dum'), k=KITS[S.kit]; if(k&&k.dum&&playBuf(k.dum,t,acc?1:.8,D)) return; synthDum(t,acc,D); }
+function hitTak(t,acc){ const D=voice('tak'), k=KITS[S.kit]; if(k&&k.tak&&playBuf(k.tak,t,acc?.9:.72,D)) return; synthTak(t,acc,D); }
 function tick(t,accent,vol=1){
   const o=AC.createOscillator(), g=AC.createGain(); o.type='square'; o.frequency.value=accent?1750:1150;
   env(g,t,(accent?.09:.055)*vol,.03); o.connect(g).connect(MASTER); o.start(t); o.stop(t+.04);
@@ -440,7 +451,7 @@ function playBar(items,{loop=S.loop,countIn=true,onFrame=()=>{},onEnd=()=>{}}={}
       items.forEach((it,i)=>{ if(isSilent(it)) return;
         const ons=ONSETS[it.c.group];
         ons.forEach((o,j)=>{ const t=T+(i+o)*beat; if(t<AC.currentTime) return;
-          if(melodic){ const nxt=j+1<ons.length? ons[j+1] : (ons[0]<0? 1+ons[0] : 1); hitNote(t,MEL[i][j],o===0,(nxt-o)*beat); }
+          if(melodic){ const nxt=j+1<ons.length? ons[j+1] : (ons[0]<0? 1+ons[0] : 1); { const m=MASTER; MASTER=voice(it.c.sound==='dum'?'dum':'tak'); hitNote(t,MEL[i][j],o===0,(nxt-o)*beat); MASTER=m; } }
           else (it.c.sound==='dum'?hitDum:hitTak)(t,o===0); }); });
       next++; if(!loop) break;
     }
@@ -574,6 +585,16 @@ function applyBarOp(slots,op,{takeFrom}={}){
 function firstEmpty(slots){ return slots.findIndex(x=>!x); }
 
 /* ---------- transport (play controls) ---------- */
+function volCtl(){
+  const d=h('details',{class:'vol'}); const sum=h('summary',{class:'tog'},'🔊 ווליום');
+  const row=(kind,label)=>{ const val=h('b',{},Math.round(S.vol[kind]*100)+'');
+    const r=h('input',{type:'range',min:'0',max:kind==='all'?'1':'1.5',step:'0.05',value:String(S.vol[kind]),'aria-label':label});
+    r.oninput=()=>{ setVol(kind,+r.value); val.textContent=Math.round(+r.value*100); };
+    r.onchange=()=>{ if(kind!=='all'&&!PLAY){ ac(); const t=AC.currentTime+.02; (kind==='dum'?hitDum:hitTak)(t,true); } };
+    return h('label',{class:'volrow'},h('span',{},label),r,val); };
+  d.append(sum,h('div',{class:'volbox'},row('all','כללי'),row('dum','בס · דום'),row('tak','סנר · טאק')));
+  return d;
+}
 function transport(getItems,barEl,{extra=[]}={}){
   const btn=h('button',{class:'play','aria-label':'השמעה'}); btn.innerHTML=PLAYICON;
   const setIdle=()=>{ btn.classList.remove('stop'); btn.innerHTML=PLAYICON; btn.setAttribute('aria-label','השמעה'); };
@@ -589,7 +610,7 @@ function transport(getItems,barEl,{extra=[]}={}){
   const rng=h('input',{type:'range',min:'50',max:'130',step:'2',value:String(S.bpm),'aria-label':'מהירות'});
   rng.oninput=()=>{ S.bpm=+rng.value; val.textContent=S.bpm; store.set('bpm',S.bpm); };
   rng.onchange=()=>{ if(PLAY){ stopPlay(); setIdle(); } };
-  return h('div',{class:'ctl'},btn,loopB,metB,h('label',{class:'tempo'},'🐢',rng,val),soundCtl(),...extra);
+  return h('div',{class:'ctl'},btn,loopB,metB,h('label',{class:'tempo'},'🐢',rng,val),soundCtl(),volCtl(),...extra);
 }
 /* בורר צליל: לחיצה מחליפה ערכה; לכלי מלודי נפתחים סולם ותו בסיס */
 function soundCtl(){
@@ -886,7 +907,7 @@ function renderSheet(p){
     h('button',{class:'tog','aria-pressed':String(S.loop),onclick:e=>{S.loop=!S.loop;e.currentTarget.setAttribute('aria-pressed',S.loop);}},'🔁 לולאה'),
     h('button',{class:'tog','aria-pressed':String(S.metro),onclick:e=>{S.metro=!S.metro;store.set('metro',S.metro);e.currentTarget.setAttribute('aria-pressed',S.metro);}},'מטרונום'),
     (()=>{ const v=h('b',{},String(S.bpm)); const r=h('input',{type:'range',min:'50',max:'130',step:'2',value:String(S.bpm),'aria-label':'מהירות'}); r.oninput=()=>{S.bpm=+r.value;v.textContent=S.bpm;store.set('bpm',S.bpm);}; return h('label',{class:'tempo'},'🐢',r,v); })(),
-    soundCtl(), h('span',{class:'stat'},`${totalBars} תיבות`)));
+    soundCtl(), volCtl(), h('span',{class:'stat'},`${totalBars} תיבות`)));
   // שמירה, שיתוף, הדפסה
   const link=()=>sheetLink(SH);
   const msg=()=>`🥁 ${SH.title||'יצירת תיפוף'} – דף תיפוף בפרוטי ביט\nלנגן ולהקשיב:\n${link()}`;
